@@ -1,0 +1,2 @@
+# 重启后端命令 在server/下
+uv run uvicorn illustrator_helper_server.main:app --app-dir src --reload

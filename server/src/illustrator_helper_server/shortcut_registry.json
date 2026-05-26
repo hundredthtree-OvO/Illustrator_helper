@@ -1,0 +1,637 @@
+{
+  "lexicon": {
+    "actions": {
+      "\u753b": "draw",
+      "\u521b\u5efa": "create",
+      "\u65b0\u5efa": "create",
+      "\u5207\u5230": "switch",
+      "\u5207\u6362": "switch",
+      "\u6253\u5f00": "open",
+      "\u79fb\u52a8": "move",
+      "\u7f16\u8f91": "edit",
+      "\u653e\u5927": "zoom_in",
+      "\u7f29\u5c0f": "zoom_out",
+      "\u8f93\u5165": "type",
+      "\u6253": "type"
+    },
+    "objects": {
+      "\u753b\u677f": "artboard",
+      "\u77e9\u5f62": "rectangle",
+      "\u5706": "ellipse",
+      "\u5706\u5f62": "ellipse",
+      "\u692d\u5706": "ellipse",
+      "\u76f4\u7ebf": "line",
+      "\u7ebf\u6bb5": "line",
+      "\u6587\u5b57": "text",
+      "\u5b57": "text",
+      "\u89c6\u56fe": "view",
+      "\u89c6\u89d2": "view",
+      "\u9875\u9762": "view",
+      "\u753b\u5e03": "view"
+    }
+  },
+  "commands": [
+    {
+      "command_name": "\u753b\u677f\u5de5\u5177",
+      "keys": "Shift + O",
+      "menu_path": "\u5de5\u5177\u680f > \u753b\u677f\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u753b\u677f",
+        "\u589e\u52a0\u753b\u677f",
+        "\u65b0\u5efa\u753b\u677f",
+        "\u79fb\u52a8\u753b\u677f",
+        "\u7f16\u8f91\u753b\u677f",
+        "\u8c03\u6574\u753b\u677f",
+        "artboard",
+        "artboard tool"
+      ],
+      "examples": [
+        "\u5207\u5230\u753b\u677f\u5de5\u5177",
+        "\u6211\u60f3\u7f16\u8f91\u4e00\u4e0b\u753b\u677f",
+        "\u5e2e\u6211\u8c03\u4e00\u4e0b\u753b\u677f"
+      ],
+      "intents": [
+        {
+          "action": "move",
+          "object": "artboard"
+        },
+        {
+          "action": "edit",
+          "object": "artboard"
+        },
+        {
+          "action": "create",
+          "object": "artboard"
+        }
+      ]
+    },
+    {
+      "command_name": "\u77e9\u5f62\u5de5\u5177",
+      "keys": "M",
+      "menu_path": "\u5de5\u5177\u680f > \u77e9\u5f62\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u77e9\u5f62",
+        "\u77e9\u5f62\u5de5\u5177",
+        "\u753b\u77e9\u5f62",
+        "rectangle",
+        "rectangle tool"
+      ],
+      "examples": [
+        "\u753b\u4e2a\u77e9\u5f62",
+        "\u65b0\u5efa\u4e00\u4e2a\u77e9\u5f62"
+      ],
+      "intents": [
+        {
+          "action": "draw",
+          "object": "rectangle"
+        }
+      ]
+    },
+    {
+      "command_name": "\u692d\u5706\u5de5\u5177",
+      "keys": "L",
+      "menu_path": "\u5de5\u5177\u680f > \u692d\u5706\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u692d\u5706",
+        "\u5706\u5f62",
+        "\u692d\u5706\u5de5\u5177",
+        "\u753b\u5706",
+        "\u753b\u692d\u5706",
+        "ellipse",
+        "ellipse tool"
+      ],
+      "examples": [
+        "\u753b\u4e2a\u5706",
+        "\u753b\u4e2a\u692d\u5706"
+      ],
+      "intents": [
+        {
+          "action": "draw",
+          "object": "ellipse"
+        }
+      ]
+    },
+    {
+      "command_name": "\u76f4\u7ebf\u6bb5\u5de5\u5177",
+      "keys": "\\",
+      "menu_path": "\u5de5\u5177\u680f > \u76f4\u7ebf\u6bb5\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u76f4\u7ebf",
+        "\u7ebf\u6bb5",
+        "\u76f4\u7ebf\u6bb5\u5de5\u5177",
+        "\u753b\u76f4\u7ebf",
+        "\u76f4\u7ebf\u5de5\u5177",
+        "line",
+        "line segment",
+        "line segment tool"
+      ],
+      "examples": [
+        "\u753b\u4e00\u6761\u76f4\u7ebf"
+      ],
+      "intents": [
+        {
+          "action": "draw",
+          "object": "line"
+        }
+      ]
+    },
+    {
+      "command_name": "\u94a2\u7b14\u5de5\u5177",
+      "keys": "P",
+      "menu_path": "\u5de5\u5177\u680f > \u94a2\u7b14\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u94a2\u7b14",
+        "\u94a2\u7b14\u5de5\u5177",
+        "pen",
+        "pen tool"
+      ]
+    },
+    {
+      "command_name": "\u6587\u5b57\u5de5\u5177",
+      "keys": "T",
+      "menu_path": "\u5de5\u5177\u680f > \u6587\u5b57\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u6587\u5b57",
+        "\u6253\u5b57",
+        "\u8f93\u5165\u6587\u5b57",
+        "\u6587\u5b57\u5de5\u5177",
+        "type",
+        "type tool",
+        "text tool"
+      ],
+      "examples": [
+        "\u6253\u4e00\u6bb5\u5b57",
+        "\u8f93\u5165\u4e00\u6bb5\u6587\u5b57"
+      ],
+      "intents": [
+        {
+          "action": "type",
+          "object": "text"
+        }
+      ]
+    },
+    {
+      "command_name": "\u9009\u62e9\u5de5\u5177",
+      "keys": "V",
+      "menu_path": "\u5de5\u5177\u680f > \u9009\u62e9\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u9009\u62e9\u5de5\u5177",
+        "\u9ed1\u7bad\u5934",
+        "selection",
+        "selection tool"
+      ]
+    },
+    {
+      "command_name": "\u76f4\u63a5\u9009\u62e9\u5de5\u5177",
+      "keys": "A",
+      "menu_path": "\u5de5\u5177\u680f > \u76f4\u63a5\u9009\u62e9\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u76f4\u63a5\u9009\u62e9",
+        "\u767d\u7bad\u5934",
+        "direct selection",
+        "direct selection tool"
+      ]
+    },
+    {
+      "command_name": "\u81ea\u7531\u53d8\u6362\u5de5\u5177",
+      "keys": "E",
+      "menu_path": "\u5de5\u5177\u680f > \u81ea\u7531\u53d8\u6362\u5de5\u5177",
+      "available": true,
+      "note": "\u62c9\u4f38\u3001\u7f29\u653e\u3001\u65cb\u8f6c\u65f6\u5e38\u7528\u3002",
+      "aliases": [
+        "\u81ea\u7531\u53d8\u6362",
+        "\u62c9\u4f38",
+        "\u7f29\u653e",
+        "stretch",
+        "free transform",
+        "scale"
+      ]
+    },
+    {
+      "command_name": "\u5438\u7ba1\u5de5\u5177",
+      "keys": "I",
+      "menu_path": "\u5de5\u5177\u680f > \u5438\u7ba1\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u5438\u7ba1",
+        "\u5438\u7ba1\u5de5\u5177",
+        "eyedropper",
+        "eyedropper tool"
+      ]
+    },
+    {
+      "command_name": "\u753b\u7b14\u5de5\u5177",
+      "keys": "B",
+      "menu_path": "\u5de5\u5177\u680f > \u753b\u7b14\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u753b\u7b14",
+        "\u753b\u7b14\u5de5\u5177",
+        "brush",
+        "brush tool"
+      ]
+    },
+    {
+      "command_name": "\u65cb\u8f6c\u5de5\u5177",
+      "keys": "R",
+      "menu_path": "\u5de5\u5177\u680f > \u65cb\u8f6c\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u65cb\u8f6c",
+        "\u65cb\u8f6c\u5de5\u5177",
+        "rotate",
+        "rotate tool"
+      ]
+    },
+    {
+      "command_name": "\u7f29\u653e\u5de5\u5177",
+      "keys": "Z",
+      "menu_path": "\u5de5\u5177\u680f > \u7f29\u653e\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u7f29\u653e\u5de5\u5177",
+        "\u653e\u5927\u955c",
+        "zoom tool"
+      ]
+    },
+    {
+      "command_name": "\u624b\u5f62\u5de5\u5177",
+      "keys": "H",
+      "menu_path": "\u5de5\u5177\u680f > \u624b\u5f62\u5de5\u5177",
+      "available": true,
+      "note": null,
+      "aliases": [
+        "\u624b\u5f62",
+        "\u6293\u624b",
+        "\u79fb\u52a8\u89c6\u89d2",
+        "hand",
+        "hand tool"
+      ]
+    },
+    {
+      "command_name": "\u663e\u793a\u8fb9\u754c\u6846",
+      "keys": "Ctrl + Shift + B",
+      "menu_path": "\u89c6\u56fe > \u663e\u793a\u8fb9\u754c\u6846",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + Shift + B\u3002",
+      "aliases": [
+        "\u8fb9\u754c\u6846",
+        "\u663e\u793a\u8fb9\u754c\u6846",
+        "bounding box",
+        "show bounding box"
+      ]
+    },
+    {
+      "command_name": "\u653e\u5927\u89c6\u56fe",
+      "keys": "Ctrl + +",
+      "menu_path": "\u89c6\u56fe > \u653e\u5927",
+      "available": true,
+      "note": "\u4e5f\u53ef\u4ee5\u6309 Z \u5207\u5230\u7f29\u653e\u5de5\u5177\u540e\u70b9\u51fb\u753b\u9762\u3002macOS \u4e3a Cmd + +\u3002",
+      "aliases": [
+        "\u653e\u5927",
+        "\u653e\u5927\u89c6\u56fe",
+        "\u89c6\u89d2\u653e\u5927",
+        "\u653e\u5927\u753b\u5e03",
+        "\u653e\u5927\u9875\u9762",
+        "zoom in",
+        "zoom view in",
+        "increase zoom"
+      ],
+      "examples": [
+        "\u628a\u753b\u5e03\u653e\u5927\u4e00\u70b9"
+      ],
+      "intents": [
+        {
+          "action": "zoom_in",
+          "object": "view"
+        }
+      ]
+    },
+    {
+      "command_name": "\u7f29\u5c0f\u89c6\u56fe",
+      "keys": "Ctrl + -",
+      "menu_path": "\u89c6\u56fe > \u7f29\u5c0f",
+      "available": true,
+      "note": "\u4e5f\u53ef\u4ee5\u6309\u4f4f Alt \u518d\u7528\u7f29\u653e\u5de5\u5177\u70b9\u51fb\u3002macOS \u4e3a Cmd + -\u3002",
+      "aliases": [
+        "\u7f29\u5c0f",
+        "\u7f29\u5c0f\u89c6\u56fe",
+        "\u89c6\u89d2\u7f29\u5c0f",
+        "\u7f29\u5c0f\u753b\u5e03",
+        "\u7f29\u5c0f\u9875\u9762",
+        "zoom out",
+        "zoom view out",
+        "decrease zoom"
+      ],
+      "examples": [
+        "\u628a\u753b\u5e03\u7f29\u5c0f\u4e00\u70b9"
+      ],
+      "intents": [
+        {
+          "action": "zoom_out",
+          "object": "view"
+        }
+      ]
+    },
+    {
+      "command_name": "\u9002\u5408\u7a97\u53e3",
+      "keys": "Ctrl + 0",
+      "menu_path": "\u89c6\u56fe > \u9002\u5408\u7a97\u53e3",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + 0\u3002",
+      "aliases": [
+        "\u9002\u5408\u7a97\u53e3",
+        "\u9002\u5e94\u7a97\u53e3",
+        "\u7a97\u53e3\u9002\u914d",
+        "fit to window"
+      ]
+    },
+    {
+      "command_name": "\u5b9e\u9645\u5927\u5c0f",
+      "keys": "Ctrl + 1",
+      "menu_path": "\u89c6\u56fe > \u5b9e\u9645\u5927\u5c0f",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + 1\u3002",
+      "aliases": [
+        "\u5b9e\u9645\u5927\u5c0f",
+        "100%",
+        "\u539f\u59cb\u5927\u5c0f",
+        "actual size"
+      ]
+    },
+    {
+      "command_name": "\u590d\u5236",
+      "keys": "Ctrl + C",
+      "menu_path": "\u7f16\u8f91 > \u590d\u5236",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + C\u3002",
+      "aliases": [
+        "\u590d\u5236",
+        "copy"
+      ]
+    },
+    {
+      "command_name": "\u526a\u5207",
+      "keys": "Ctrl + X",
+      "menu_path": "\u7f16\u8f91 > \u526a\u5207",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + X\u3002",
+      "aliases": [
+        "\u526a\u5207",
+        "cut"
+      ]
+    },
+    {
+      "command_name": "\u7c98\u8d34",
+      "keys": "Ctrl + V",
+      "menu_path": "\u7f16\u8f91 > \u7c98\u8d34",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + V\u3002",
+      "aliases": [
+        "\u7c98\u8d34",
+        "paste"
+      ]
+    },
+    {
+      "command_name": "\u539f\u4f4d\u7c98\u8d34\u5230\u524d\u9762",
+      "keys": "Ctrl + F",
+      "menu_path": "\u7f16\u8f91 > \u7c98\u8d34\u5230\u524d\u9762",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + F\u3002",
+      "aliases": [
+        "\u7c98\u8d34\u5230\u524d\u9762",
+        "paste in front",
+        "\u539f\u4f4d\u7c98\u8d34"
+      ]
+    },
+    {
+      "command_name": "\u7f16\u7ec4",
+      "keys": "Ctrl + G",
+      "menu_path": "\u5bf9\u8c61 > \u7f16\u7ec4",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + G\u3002",
+      "aliases": [
+        "\u7f16\u7ec4",
+        "\u7ec4\u5408",
+        "group"
+      ]
+    },
+    {
+      "command_name": "\u53d6\u6d88\u7f16\u7ec4",
+      "keys": "Shift + Ctrl + G",
+      "menu_path": "\u5bf9\u8c61 > \u53d6\u6d88\u7f16\u7ec4",
+      "available": true,
+      "note": "macOS \u4e3a Shift + Cmd + G\u3002",
+      "aliases": [
+        "\u53d6\u6d88\u7f16\u7ec4",
+        "\u89e3\u7ec4",
+        "ungroup"
+      ]
+    },
+    {
+      "command_name": "\u64a4\u9500",
+      "keys": "Ctrl + Z",
+      "menu_path": "\u7f16\u8f91 > \u64a4\u9500",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + Z\u3002",
+      "aliases": [
+        "\u64a4\u9500",
+        "undo"
+      ]
+    },
+    {
+      "command_name": "\u91cd\u505a",
+      "keys": "Shift + Ctrl + Z",
+      "menu_path": "\u7f16\u8f91 > \u91cd\u505a",
+      "available": true,
+      "note": "macOS \u4e3a Shift + Cmd + Z\u3002",
+      "aliases": [
+        "\u91cd\u505a",
+        "redo"
+      ]
+    },
+    {
+      "command_name": "\u5168\u9009",
+      "keys": "Ctrl + A",
+      "menu_path": "\u9009\u62e9 > \u5168\u9009",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + A\u3002",
+      "aliases": [
+        "\u5168\u9009",
+        "select all"
+      ]
+    },
+    {
+      "command_name": "\u9501\u5b9a",
+      "keys": "Ctrl + 2",
+      "menu_path": "\u5bf9\u8c61 > \u9501\u5b9a > \u9009\u62e9\u5185\u5bb9",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + 2\u3002",
+      "aliases": [
+        "\u9501\u5b9a",
+        "\u9501\u4f4f",
+        "lock"
+      ]
+    },
+    {
+      "command_name": "\u9690\u85cf",
+      "keys": "Ctrl + 3",
+      "menu_path": "\u5bf9\u8c61 > \u9690\u85cf > \u9009\u62e9\u5185\u5bb9",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + 3\u3002",
+      "aliases": [
+        "\u9690\u85cf",
+        "hide"
+      ]
+    },
+    {
+      "command_name": "\u663e\u793a\u5168\u90e8",
+      "keys": "Alt + Ctrl + 3",
+      "menu_path": "\u5bf9\u8c61 > \u663e\u793a\u5168\u90e8",
+      "available": true,
+      "note": "macOS \u4e3a Option + Cmd + 3\u3002",
+      "aliases": [
+        "\u663e\u793a\u5168\u90e8",
+        "\u53d6\u6d88\u9690\u85cf",
+        "show all"
+      ]
+    },
+    {
+      "command_name": "\u5efa\u7acb\u526a\u5207\u8499\u7248",
+      "keys": "Ctrl + 7",
+      "menu_path": "\u5bf9\u8c61 > \u526a\u5207\u8499\u7248 > \u5efa\u7acb",
+      "available": true,
+      "note": "macOS \u4e3a Cmd + 7\u3002",
+      "aliases": [
+        "\u526a\u5207\u8499\u7248",
+        "\u8499\u7248",
+        "\u505a\u8499\u7248",
+        "clipping mask"
+      ],
+      "examples": [
+        "\u7ed9\u6211\u505a\u4e2a\u8499\u7248"
+      ]
+    },
+    {
+      "command_name": "\u91ca\u653e\u526a\u5207\u8499\u7248",
+      "keys": "Alt + Ctrl + 7",
+      "menu_path": "\u5bf9\u8c61 > \u526a\u5207\u8499\u7248 > \u91ca\u653e",
+      "available": true,
+      "note": "macOS \u4e3a Option + Cmd + 7\u3002",
+      "aliases": [
+        "\u91ca\u653e\u8499\u7248",
+        "\u53d6\u6d88\u8499\u7248",
+        "release clipping mask"
+      ]
+    },
+    {
+      "command_name": "\u521b\u5efa\u8f6e\u5ed3",
+      "keys": "Shift + Ctrl + O",
+      "menu_path": "\u6587\u5b57 > \u521b\u5efa\u8f6e\u5ed3",
+      "available": true,
+      "note": "macOS \u4e3a Shift + Cmd + O\u3002",
+      "aliases": [
+        "\u521b\u5efa\u8f6e\u5ed3",
+        "\u8f6c\u66f2",
+        "outline text",
+        "create outlines"
+      ]
+    },
+    {
+      "command_name": "\u5bf9\u9f50\u9762\u677f",
+      "keys": null,
+      "menu_path": "\u7a97\u53e3 > \u5bf9\u9f50",
+      "available": false,
+      "note": "\u9ed8\u8ba4\u6ca1\u6709\u5355\u72ec\u5feb\u6377\u952e\uff0c\u901a\u5e38\u901a\u8fc7\u5bf9\u9f50\u9762\u677f\u5b8c\u6210\u3002",
+      "aliases": [
+        "\u5bf9\u9f50\u9762\u677f",
+        "\u6253\u5f00\u5bf9\u9f50",
+        "align panel"
+      ],
+      "examples": [
+        "\u6253\u5f00\u5bf9\u9f50\u9762\u677f"
+      ]
+    },
+    {
+      "command_name": "\u53d8\u6362\u9762\u677f",
+      "keys": null,
+      "menu_path": "\u7a97\u53e3 > \u53d8\u6362",
+      "available": false,
+      "note": "\u9ed8\u8ba4\u6ca1\u6709\u5355\u72ec\u5feb\u6377\u952e\uff0c\u9002\u5408\u67e5\u770b\u548c\u8f93\u5165\u7cbe\u786e\u5c3a\u5bf8\u4e0e\u4f4d\u7f6e\u3002",
+      "aliases": [
+        "\u53d8\u6362\u9762\u677f",
+        "\u6253\u5f00\u53d8\u6362",
+        "transform panel"
+      ],
+      "examples": [
+        "\u6253\u5f00\u53d8\u6362\u9762\u677f"
+      ]
+    },
+    {
+      "command_name": "\u8def\u5f84\u67e5\u627e\u5668",
+      "keys": null,
+      "menu_path": "\u7a97\u53e3 > \u8def\u5f84\u67e5\u627e\u5668",
+      "available": false,
+      "note": "\u9ed8\u8ba4\u6ca1\u6709\u5355\u72ec\u5feb\u6377\u952e\uff0c\u5e03\u5c14\u8fd0\u7b97\u901a\u5e38\u5728\u8fd9\u91cc\u5b8c\u6210\u3002",
+      "aliases": [
+        "\u8def\u5f84\u67e5\u627e\u5668",
+        "\u5e03\u5c14\u8fd0\u7b97",
+        "pathfinder"
+      ]
+    },
+    {
+      "command_name": "\u8054\u96c6",
+      "keys": null,
+      "menu_path": "\u7a97\u53e3 > \u8def\u5f84\u67e5\u627e\u5668 > \u8054\u96c6",
+      "available": false,
+      "note": "\u9ed8\u8ba4\u6ca1\u6709\u5355\u72ec\u5feb\u6377\u952e\uff0c\u901a\u5e38\u5728\u8def\u5f84\u67e5\u627e\u5668\u9762\u677f\u4e2d\u6267\u884c\u3002",
+      "aliases": [
+        "\u8054\u96c6",
+        "\u5e76\u96c6",
+        "unite"
+      ]
+    },
+    {
+      "command_name": "\u8f6e\u5ed3\u5316\u63cf\u8fb9",
+      "keys": null,
+      "menu_path": "\u5bf9\u8c61 > \u8def\u5f84 > \u8f6e\u5ed3\u5316\u63cf\u8fb9",
+      "available": false,
+      "note": "\u9ed8\u8ba4\u6ca1\u6709\u5355\u72ec\u5feb\u6377\u952e\u3002",
+      "aliases": [
+        "\u8f6e\u5ed3\u5316\u63cf\u8fb9",
+        "outline stroke"
+      ]
+    },
+    {
+      "command_name": "\u504f\u79fb\u8def\u5f84",
+      "keys": null,
+      "menu_path": "\u5bf9\u8c61 > \u8def\u5f84 > \u504f\u79fb\u8def\u5f84",
+      "available": false,
+      "note": "\u9ed8\u8ba4\u6ca1\u6709\u5355\u72ec\u5feb\u6377\u952e\u3002",
+      "aliases": [
+        "\u504f\u79fb\u8def\u5f84",
+        "offset path"
+      ]
+    }
+  ]
+}

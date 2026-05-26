@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest
+  Version="7.0"
+  ExtensionBundleId="com.illustratorhelper.bundle"
+  ExtensionBundleVersion="0.1.0"
+  ExtensionBundleName="Illustrator Helper">
+  <ExtensionList>
+    <Extension Id="com.illustratorhelper.panel" Version="0.1.0" />
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="ILST" Version="[0.0,99.9]" />
+    </HostList>
+    <LocaleList>
+      <Locale Code="All" />
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="11.0" />
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.illustratorhelper.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./ui/index.html</MainPath>
+          <ScriptPath>./host/illustrator_helper.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--allow-file-access-from-files</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>Illustrator Helper</Menu>
+          <Geometry>
+            <Size>
+              <Width>420</Width>
+              <Height>720</Height>
+            </Size>
+            <MinSize>
+              <Width>360</Width>
+              <Height>520</Height>
+            </MinSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>
