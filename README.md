@@ -118,6 +118,42 @@ uv run uvicorn illustrator_helper_server.main:app --app-dir src --reload
 
 - [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
 
+### 1.1 Codex 配置说明
+
+当前 `codex` 不是完全写死的，而是：
+
+- 默认 provider: `auto`
+- 默认模型: `gpt-5.5`
+- 默认接口地址: `https://chatgpt.com/backend-api/codex/responses`
+- 默认认证文件: `~/.codex/auth.json`
+
+其中 `auto` 的含义是：
+
+- 如果本机存在可用的 Codex 认证，后端会自动使用 `codex`
+- 如果认证不存在或不可用，后端会自动回退到 `stub`
+
+可以通过环境变量覆盖这些默认值：
+
+```powershell
+$env:ILLUSTRATOR_HELPER_AI_PROVIDER="codex"
+$env:ILLUSTRATOR_HELPER_CODEX_MODEL="gpt-5.5"
+$env:ILLUSTRATOR_HELPER_CODEX_API_URL="https://chatgpt.com/backend-api/codex/responses"
+$env:ILLUSTRATOR_HELPER_CODEX_AUTH_PATH="C:\Users\<你的用户名>\.codex\auth.json"
+$env:ILLUSTRATOR_HELPER_CODEX_TIMEOUT_SECONDS="120"
+```
+
+支持的 provider：
+
+- `auto`
+- `stub`
+- `codex`
+
+如果你只是想先体验面板交互，又还没有准备好 Codex 认证，可以先用：
+
+```powershell
+$env:ILLUSTRATOR_HELPER_AI_PROVIDER="stub"
+```
+
 ### 2. 构建 CEP 面板
 
 在 [panel](E:/github_project/Illustrator_helper/panel) 下执行：
