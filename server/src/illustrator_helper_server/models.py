@@ -77,8 +77,8 @@ class ShortcutResult(BaseModel):
 
 
 class PlannerResponse(BaseModel):
-    route: str = "shortcut"
-    answer_style: str = "shortcut_steps"
+    route: str = "general"
+    answer_style: str = "general_help"
     needs_vision: bool = False
     can_use_local_knowledge: bool = False
     shortcut_result: ShortcutResult | None = None

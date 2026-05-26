@@ -24,6 +24,11 @@ class RouteDecision:
     can_use_local_knowledge: bool
 
 
+SHORTCUT_HINT_TOKENS = ("快捷键", "shortcut", "热键", "键盘", "key")
+DIAGRAM_HINT_TOKENS = ("svg", "结构图", "流程图", "diagram", "模型图")
+INSPECT_HINT_TOKENS = ("为什么", "选不中", "无法", "不能", "没反应", "why", "cannot", "can't")
+
+
 def decide_route(request: PlannerRequest) -> RouteDecision:
     prompt = normalize_text(request.user_prompt)
     has_images = bool(request.screenshots)
@@ -33,22 +38,25 @@ def decide_route(request: PlannerRequest) -> RouteDecision:
         shortcut_entry = find_shortcut_entry(prompt)
         if shortcut_entry and prompt:
             return RouteDecision("shortcut", "direct_shortcut", False, True)
-        return RouteDecision("shortcut", "shortcut_steps", has_images, shortcut_entry is not None)
+        return RouteDecision("shortcut", "shortcut_steps", has_images, True)
 
-    if _contains_any(prompt, ("svg", "架构图", "流程图", "diagram", "模型图")):
+    if _contains_any(prompt, DIAGRAM_HINT_TOKENS):
         return RouteDecision("diagram", "diagram_preview", True, False)
 
     if _looks_like_edit_request(prompt):
         return RouteDecision("edit", "action_confirmation", False, False)
 
-    if _contains_any(prompt, ("为什么", "选不中", "无法", "不能", "没反应", "why", "cannot", "can't")):
+    if _contains_any(prompt, INSPECT_HINT_TOKENS):
         return RouteDecision("inspect", "diagnosis", has_images, False)
 
     shortcut_entry = find_shortcut_entry(prompt)
-    if shortcut_entry and _contains_any(prompt, ("快捷键", "shortcut", "热键", "键盘", "key")):
+    if shortcut_entry and _contains_any(prompt, SHORTCUT_HINT_TOKENS):
         return RouteDecision("shortcut", "direct_shortcut", False, True)
 
-    return RouteDecision("shortcut", "shortcut_steps", has_images, shortcut_entry is not None)
+    if _contains_any(prompt, SHORTCUT_HINT_TOKENS):
+        return RouteDecision("shortcut", "shortcut_steps", has_images, True)
+
+    return RouteDecision("general", "general_help", has_images, False)
 
 
 def build_local_response(request: PlannerRequest) -> PlannerResponse | None:
@@ -120,7 +128,6 @@ def _build_direct_shortcut_response(request: PlannerRequest, decision: RouteDeci
 
 
 def _build_shortcut_steps_response(request: PlannerRequest, decision: RouteDecision) -> PlannerResponse | None:
-    prompt = normalize_text(request.user_prompt)
     forced_mode = normalize_text(request.tool_mode or "")
     if forced_mode == "shortcut":
         entry = find_shortcut_entry(request.user_prompt)
@@ -131,65 +138,32 @@ def _build_shortcut_steps_response(request: PlannerRequest, decision: RouteDecis
                 answer_style="direct_shortcut",
                 needs_vision=False,
             )
-
-    if _contains_any(prompt, ("复制", "duplicate", "copy")) and _contains_any(prompt, ("矩形", "rectangle")):
-        steps = [
-            "按 V 切到选择工具并选中这个矩形。",
-            "按住 Alt 拖拽，可以直接复制出一个新矩形。",
-            "如果要原位复制，可以先按 Ctrl + C，再按 Ctrl + F 粘贴到前面。",
-        ]
-        return PlannerResponse(
-            route=decision.route,
-            answer_style="shortcut_steps",
-            needs_vision=decision.needs_vision,
-            can_use_local_knowledge=True,
-            shortcut_result=None,
-            related_shortcuts=get_related_shortcuts("选择工具", "复制", "原位粘贴到前面"),
-            steps=steps,
-            explanation_steps=["这个问题不是单一快捷键，更适合用快捷键优先的步骤来完成。"] + steps,
-            proposed_action=None,
-            provider="shortcut_library",
-        )
-
-    if _contains_any(prompt, ("拉伸", "stretch", "缩放", "scale")) and _contains_any(prompt, ("矩形", "框", "box", "rectangle")):
-        if request.screenshots:
-            return None
-        steps = [
-            "先按 V 选中对象，确认边界框已经显示出来。",
-            "按 E 切到自由变换工具，然后拖拽侧边手柄做拉伸。",
-            "如果只想保持比例缩放，可以配合 Shift 使用。",
-            "如果看不到手柄，按 Ctrl + Shift + B 打开边界框显示。",
-        ]
         return PlannerResponse(
             route=decision.route,
             answer_style="shortcut_steps",
             needs_vision=False,
             can_use_local_knowledge=True,
             shortcut_result=None,
-            related_shortcuts=get_related_shortcuts("选择工具", "自由变换工具", "显示边界框"),
-            steps=steps,
-            explanation_steps=["这个问题更适合按快捷键优先的步骤来做。"] + steps,
-            proposed_action=None,
-            provider="shortcut_library",
-        )
-
-    if _contains_any(prompt, ("一次选中多个对象", "多个对象", "multi select", "select multiple", "select several")):
-        steps = [
-            "按 V 切到选择工具。",
-            "按住 Shift，依次点击要加入选区的对象。",
-            "如果对象集中在一块，也可以直接拖拽框选多个对象。",
-        ]
-        return PlannerResponse(
-            route=decision.route,
-            answer_style="shortcut_steps",
-            needs_vision=False,
-            can_use_local_knowledge=True,
-            shortcut_result=get_related_shortcuts("选择工具")[0],
             related_shortcuts=[],
-            steps=steps,
-            explanation_steps=["这更像是一个快捷操作说明，不需要执行画布编辑。"] + steps,
+            steps=[],
+            explanation_steps=[
+                "当前处于快捷键模式，但这个问题不像是在问一个现成的 Illustrator 快捷键。",
+                "请改成更具体的命令问法，比如“矩形工具的快捷键是什么？”或“对齐面板的快捷键是什么？”。",
+            ],
             proposed_action=None,
             provider="shortcut_library",
+        )
+
+    if decision.route != "shortcut":
+        return None
+
+    entry = find_shortcut_entry(request.user_prompt)
+    if entry is not None:
+        return _shortcut_response(
+            decision,
+            entry,
+            answer_style="direct_shortcut",
+            needs_vision=False,
         )
 
     canonical = resolve_canonical_command(request.user_prompt)
@@ -203,7 +177,21 @@ def _build_shortcut_steps_response(request: PlannerRequest, decision: RouteDecis
                 needs_vision=False,
             )
 
-    return None
+    return PlannerResponse(
+        route=decision.route,
+        answer_style="shortcut_steps",
+        needs_vision=decision.needs_vision,
+        can_use_local_knowledge=True,
+        shortcut_result=None,
+        related_shortcuts=[],
+        steps=[],
+        explanation_steps=[
+            "我没有在本地快捷键库里找到这个问题对应的现成快捷键。",
+            "如果你想查具体命令，请把问题改成“某个工具或命令的快捷键是什么”。",
+        ],
+        proposed_action=None,
+        provider="shortcut_library",
+    )
 
 
 def _build_local_diagnosis_response(request: PlannerRequest, decision: RouteDecision) -> PlannerResponse | None:
@@ -212,9 +200,9 @@ def _build_local_diagnosis_response(request: PlannerRequest, decision: RouteDeci
         return None
 
     steps = [
-        "先确认对象所在图层没有被锁定，也没有被隐藏。",
-        "检查你当前是不是选中了参考线、剪切蒙版内部，或者进入了隔离模式。",
-        "如果画面上有很多辅助元素，先按 V 切回选择工具，再在图层面板里确认目标对象状态。",
+        "先确认目标对象所在图层没有被锁定，也没有被隐藏。",
+        "检查当前是不是选中了参考线、剪切蒙版内部，或者进入了隔离模式。",
+        "如果画面元素很多，先按 V 切回选择工具，再到图层面板里确认目标对象状态。",
     ]
     return PlannerResponse(
         route=decision.route,
@@ -260,7 +248,7 @@ def _build_local_edit_response(request: PlannerRequest, decision: RouteDecision)
             reason="检测到你想让当前直线匹配参考直线的真实长度，这属于适合直接执行的确定性几何动作。",
             params={"target": "reference_object", "match_mode": edit_match.mode or "line_length"},
             steps=[
-                "系统判断你现在想做的是相对参考直线的长度匹配，而不是外接框尺寸匹配。",
+                "系统判断你现在想做的是相对参考直线的长度匹配，而不是普通外接框尺寸匹配。",
                 "执行后会保持目标直线当前方向，只把它的真实长度改成和参考直线一致。",
                 "这一步需要确认后才会执行。",
             ],
@@ -323,7 +311,7 @@ def _build_local_edit_response(request: PlannerRequest, decision: RouteDecision)
             steps=[
                 "系统判断你现在想做的是相对参考对象的颜色匹配，而不是几何变换。",
                 "执行后会按你的要求匹配参考对象的填充色、描边色，或同时匹配两者。",
-                "这一动作需要确认后才会执行。",
+                "这个动作需要确认后才会执行。",
             ],
         )
 
@@ -353,15 +341,15 @@ def _build_local_edit_response(request: PlannerRequest, decision: RouteDecision)
     if edit_match.intent == "distribute_selection":
         if selection_count < 3:
             return _diagnosis(
-                "等间隔分布至少需要 3 个对象。",
-                "请先选中 3 个或更多对象，再执行水平或垂直等间隔分布。",
+                "等间距分布至少需要 3 个对象。",
+                "请先选中 3 个或更多对象，再执行水平或垂直等间距分布。",
             )
         return _action_response(
             action_type="distribute_selection",
-            reason="检测到你想让当前多选对象做等间隔分布，这是适合直接执行的确定性编辑动作。",
+            reason="检测到你想让当前多选对象做等间距分布，这属于适合直接执行的确定性编辑动作。",
             params={"target": "selection_group", "distribute_mode": edit_match.mode or "horizontal_gap"},
             steps=[
-                "系统判断你现在想做的是整组选区的等间隔分布，而不是快捷键查询。",
+                "系统判断你现在想做的是整组选区的等间距分布，而不是快捷键查询。",
                 "这个动作会保持当前对象顺序，并按整体范围重新计算对象之间的间隔。",
                 "确认后会按当前选区执行对应的分布方式。",
             ],

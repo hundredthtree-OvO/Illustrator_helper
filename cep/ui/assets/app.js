@@ -2,10 +2,27 @@
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
+  var __defProps = Object.defineProperties;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
   var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __getProtoOf = Object.getPrototypeOf;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __propIsEnum = Object.prototype.propertyIsEnumerable;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __spreadValues = (a, b) => {
+    for (var prop in b || (b = {}))
+      if (__hasOwnProp.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    if (__getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(b)) {
+        if (__propIsEnum.call(b, prop))
+          __defNormalProp(a, prop, b[prop]);
+      }
+    return a;
+  };
+  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var __commonJS = (cb, mod) => function __require() {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   };
@@ -7296,14 +7313,30 @@
       },
       body: JSON.stringify({
         user_prompt: input.userPrompt,
-        screenshots: [],
+        tool_mode: input.toolMode,
+        screenshots: input.screenshots,
         selection_metadata: input.selectionMetadata,
-        document_metadata: input.documentMetadata
+        document_metadata: input.documentMetadata,
+        reference_metadata: input.referenceMetadata
       })
     });
     if (!response.ok) {
       const detail = await response.text();
       throw new Error("Planner request failed: ".concat(response.status, " ").concat(detail));
+    }
+    return await response.json();
+  }
+  async function requestFormulaRender(input) {
+    const response = await fetch("http://127.0.0.1:8000/api/formula/render", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(input)
+    });
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error("Formula render failed: ".concat(response.status, " ").concat(detail));
     }
     return await response.json();
   }
@@ -7321,6 +7354,26 @@
       }
     ]
   };
+  var mockDocument = {
+    document_name: "demo.ai",
+    active_artboard_index: 0,
+    artboards: [{ index: 0, rect: [0, 800, 1200, 0] }]
+  };
+  var emptyReference = {
+    is_set: false,
+    typename: null,
+    layer_name: null,
+    width: null,
+    height: null,
+    is_straight_line: false,
+    line_length: null,
+    filled: null,
+    stroked: null,
+    fill_color: null,
+    stroke_color: null,
+    stroke_width: null,
+    source_document_name: null
+  };
   function parseHostResult(raw) {
     try {
       return JSON.parse(raw);
@@ -7328,10 +7381,39 @@
       return { ok: false, error: "Unable to parse host result: ".concat(raw) };
     }
   }
+  function mockHostResult(script) {
+    if (script.includes("inspectSelectionJSON")) {
+      return { ok: true, data: mockSelection };
+    }
+    if (script.includes("inspectDocumentJSON")) {
+      return { ok: true, data: mockDocument };
+    }
+    if (script.includes("getReferenceJSON") || script.includes("clearReferenceJSON")) {
+      return { ok: true, data: emptyReference };
+    }
+    if (script.includes("setReferenceFromSelectionJSON")) {
+      return {
+        ok: true,
+        data: __spreadProps(__spreadValues({}, emptyReference), {
+          is_set: true,
+          typename: "PathItem",
+          layer_name: "Mock Layer",
+          width: 300,
+          height: 240,
+          filled: true,
+          stroked: true
+        })
+      };
+    }
+    if (script.includes("placeFormulaSvgJSON")) {
+      return { ok: true, data: { success: true } };
+    }
+    return { ok: true, data: { success: true } };
+  }
   function evalHostScript(script) {
     const CSInterface = window.CSInterface;
     if (!CSInterface) {
-      return Promise.resolve({ ok: true, data: mockSelection });
+      return Promise.resolve(mockHostResult(script));
     }
     const cs = new CSInterface();
     return new Promise((resolve) => {
@@ -7340,107 +7422,606 @@
       });
     });
   }
-  async function inspectSelection() {
-    const result = await evalHostScript("illustratorHelper.inspectSelectionJSON()");
-    if (!result.ok || !result.data) {
-      throw new Error(result.error || "Host inspectSelection failed.");
+  async function runHostScript(script, fallbackMessage) {
+    const result = await evalHostScript(script);
+    if (!result.ok || result.data === void 0) {
+      throw new Error(result.error || fallbackMessage);
     }
     return result.data;
+  }
+  function escapeForEvalScript(value) {
+    return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, "\\n");
+  }
+  async function inspectSelection() {
+    return runHostScript(
+      "illustratorHelper.inspectSelectionJSON()",
+      "Host inspectSelection failed."
+    );
+  }
+  async function inspectDocument() {
+    return runHostScript(
+      "illustratorHelper.inspectDocumentJSON()",
+      "Host inspectDocument failed."
+    );
+  }
+  async function getReference() {
+    return runHostScript(
+      "illustratorHelper.getReferenceJSON()",
+      "Host getReference failed."
+    );
+  }
+  async function setReferenceFromSelection() {
+    return runHostScript(
+      "illustratorHelper.setReferenceFromSelectionJSON()",
+      "Host setReference failed."
+    );
+  }
+  async function clearReference() {
+    return runHostScript(
+      "illustratorHelper.clearReferenceJSON()",
+      "Host clearReference failed."
+    );
+  }
+  async function insertFormulaSvg(svg, nameHint) {
+    const script = 'illustratorHelper.placeFormulaSvgJSON("'.concat(escapeForEvalScript(svg), '","').concat(escapeForEvalScript(nameHint), '")');
+    return runHostScript(script, "Host formula insert failed.");
+  }
+  async function executeProposedAction(action) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    let script = null;
+    if (action.action_type === "fit_artboard_to_selection") {
+      script = "illustratorHelper.fitArtboardToSelectionJSON()";
+    } else if (action.action_type === "resize_selection") {
+      const scale = Number((_b = (_a = action.params.scale_percent) != null ? _a : action.params.scalePercent) != null ? _b : 100);
+      script = "illustratorHelper.resizeSelectionJSON(".concat(scale, ")");
+    } else if (action.action_type === "align_selection") {
+      script = 'illustratorHelper.alignSelectionJSON("'.concat(String((_c = action.params.align_mode) != null ? _c : "left"), '")');
+    } else if (action.action_type === "align_to_reference") {
+      script = 'illustratorHelper.alignSelectionToReferenceJSON("'.concat(String((_d = action.params.align_mode) != null ? _d : "center"), '")');
+    } else if (action.action_type === "distribute_selection") {
+      script = 'illustratorHelper.distributeSelectionJSON("'.concat(String((_e = action.params.distribute_mode) != null ? _e : "horizontal_gap"), '")');
+    } else if (action.action_type === "match_reference_size") {
+      script = 'illustratorHelper.matchSelectionToReferenceJSON("'.concat(String((_f = action.params.match_mode) != null ? _f : "both"), '")');
+    } else if (action.action_type === "match_reference_length") {
+      script = "illustratorHelper.matchSelectionLengthToReferenceJSON()";
+    } else if (action.action_type === "match_reference_color") {
+      script = 'illustratorHelper.matchSelectionColorToReferenceJSON("'.concat(String((_g = action.params.match_mode) != null ? _g : "both"), '")');
+    }
+    if (!script) {
+      throw new Error("Unsupported action type: ".concat(action.action_type));
+    }
+    return runHostScript(script, "Host action execution failed.");
   }
 
   // src/App.tsx
   var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
-  var initialPrompt = "\u8FD9\u4E2A\u6846\u600E\u4E48\u7528\u5FEB\u6377\u952E\u62C9\u4F38\uFF1F";
-  var mockDocument = {
-    document_name: "demo.ai",
-    active_artboard_index: 0,
-    artboards: [{ index: 0, rect: [0, 800, 1200, 0] }]
+  var initialPrompt = "\u5982\u4F55\u628A\u4E24\u4E2A\u77E9\u5F62\u91CD\u53E0\u90E8\u5206\u7684\u7EBF\u53BB\u6389\uFF1F";
+  var emptyReference2 = {
+    is_set: false,
+    typename: null,
+    layer_name: null,
+    width: null,
+    height: null,
+    is_straight_line: false,
+    line_length: null,
+    filled: null,
+    stroked: null,
+    fill_color: null,
+    stroke_color: null,
+    stroke_width: null,
+    source_document_name: null
   };
+  var formulaStyleOptions = [
+    { value: "paper_serif", label: "Paper" },
+    { value: "sans", label: "Sans" },
+    { value: "compact", label: "Compact" }
+  ];
+  function createId() {
+    return "".concat(Date.now(), "-").concat(Math.random().toString(16).slice(2));
+  }
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Failed to read file: ".concat(file.name)));
+      reader.readAsDataURL(file);
+    });
+  }
   function App() {
+    var _a, _b;
+    const fileInputRef = (0, import_react.useRef)(null);
+    const chatStreamRef = (0, import_react.useRef)(null);
     const [prompt, setPrompt] = (0, import_react.useState)(initialPrompt);
+    const [toolMode, setToolMode] = (0, import_react.useState)("general");
+    const [messages, setMessages] = (0, import_react.useState)([]);
+    const [pendingAttachments, setPendingAttachments] = (0, import_react.useState)([]);
     const [selection, setSelection] = (0, import_react.useState)(null);
-    const [documentMetadata] = (0, import_react.useState)(mockDocument);
-    const [response, setResponse] = (0, import_react.useState)(null);
-    const [loadingSelection, setLoadingSelection] = (0, import_react.useState)(false);
-    const [loadingPlan, setLoadingPlan] = (0, import_react.useState)(false);
+    const [documentMetadata, setDocumentMetadata] = (0, import_react.useState)(null);
+    const [referenceMetadata, setReferenceMetadata] = (0, import_react.useState)(emptyReference2);
+    const [status, setStatus] = (0, import_react.useState)("\u6B63\u5728\u8FDE\u63A5 Illustrator \u4E0A\u4E0B\u6587\u2026");
     const [error, setError] = (0, import_react.useState)(null);
-    async function handleInspectSelection() {
-      setLoadingSelection(true);
+    const [loadingPlan, setLoadingPlan] = (0, import_react.useState)(false);
+    const [refreshingContext, setRefreshingContext] = (0, import_react.useState)(false);
+    const [settingReference, setSettingReference] = (0, import_react.useState)(false);
+    const [executingAction, setExecutingAction] = (0, import_react.useState)(false);
+    const [isFormulaOpen, setIsFormulaOpen] = (0, import_react.useState)(false);
+    const [formulaInput, setFormulaInput] = (0, import_react.useState)("\\frac{a}{b}");
+    const [formulaStyle, setFormulaStyle] = (0, import_react.useState)("paper_serif");
+    const [formulaResult, setFormulaResult] = (0, import_react.useState)(null);
+    const [renderingFormula, setRenderingFormula] = (0, import_react.useState)(false);
+    const [insertingFormula, setInsertingFormula] = (0, import_react.useState)(false);
+    (0, import_react.useEffect)(() => {
+      void refreshContext();
+    }, []);
+    (0, import_react.useEffect)(() => {
+      const container = chatStreamRef.current;
+      if (!container) {
+        return;
+      }
+      container.scrollTop = container.scrollHeight;
+    }, [messages]);
+    async function loadAttachments(files) {
+      const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+      if (!imageFiles.length) {
+        return;
+      }
+      const loaded = await Promise.all(
+        imageFiles.map(async (file) => ({
+          id: createId(),
+          name: file.name || "image",
+          mimeType: file.type || "image/png",
+          dataUrl: await fileToDataUrl(file)
+        }))
+      );
+      setPendingAttachments((current) => [...current, ...loaded]);
+    }
+    async function refreshContext() {
+      setRefreshingContext(true);
       setError(null);
       try {
-        const data = await inspectSelection();
-        setSelection(data);
+        const [selectionData, documentData, referenceData] = await Promise.all([
+          inspectSelection(),
+          inspectDocument(),
+          getReference()
+        ]);
+        setSelection(selectionData);
+        setDocumentMetadata(documentData);
+        setReferenceMetadata(referenceData);
+        setStatus("\u4E0A\u4E0B\u6587\u5DF2\u66F4\u65B0");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to inspect selection.");
+        setError(err instanceof Error ? err.message : "Failed to refresh context.");
+        setStatus("\u4E0A\u4E0B\u6587\u5237\u65B0\u5931\u8D25");
       } finally {
-        setLoadingSelection(false);
+        setRefreshingContext(false);
+      }
+    }
+    function handleNewConversation() {
+      setMessages([]);
+      setPrompt("");
+      setPendingAttachments([]);
+      setError(null);
+      setToolMode("general");
+      setStatus("\u5DF2\u5F00\u542F\u65B0\u5BF9\u8BDD");
+    }
+    async function syncContextForSend() {
+      try {
+        const [selectionData, documentData, referenceData] = await Promise.all([
+          inspectSelection(),
+          inspectDocument(),
+          getReference()
+        ]);
+        setSelection(selectionData);
+        setDocumentMetadata(documentData);
+        setReferenceMetadata(referenceData);
+        setStatus("\u5DF2\u81EA\u52A8\u540C\u6B65\u5F53\u524D\u4E0A\u4E0B\u6587");
+        return {
+          selectionData,
+          documentData,
+          referenceData
+        };
+      } catch (err) {
+        setMessages((current) => [
+          ...current,
+          {
+            id: createId(),
+            role: "system",
+            text: "\u8FD9\u6B21\u53D1\u9001\u524D\u6CA1\u6709\u6210\u529F\u540C\u6B65 Illustrator \u4E0A\u4E0B\u6587\uFF0C\u5DF2\u7EE7\u7EED\u4F7F\u7528\u4E0A\u6B21\u53EF\u7528\u7684\u4E0A\u4E0B\u6587\u3002"
+          }
+        ]);
+        setStatus("\u4E0A\u4E0B\u6587\u540C\u6B65\u5931\u8D25\uFF0C\u5DF2\u56DE\u9000\u5230\u4E0A\u6B21\u4E0A\u4E0B\u6587");
+        if (err instanceof Error) {
+          setError(err.message);
+        }
+        return {
+          selectionData: selection,
+          documentData: documentMetadata,
+          referenceData: referenceMetadata
+        };
       }
     }
     async function handlePlan() {
+      const trimmed = prompt.trim();
+      if (!trimmed && !pendingAttachments.length) {
+        setError("\u8BF7\u5148\u8F93\u5165\u95EE\u9898\u6216\u7C98\u8D34\u4E00\u5F20\u56FE\u7247\u3002");
+        return;
+      }
+      const submittedAttachments = [...pendingAttachments];
+      const userMessage = {
+        id: createId(),
+        role: "user",
+        text: trimmed,
+        attachments: submittedAttachments
+      };
+      setMessages((current) => [...current, userMessage]);
+      setPrompt("");
+      setPendingAttachments([]);
       setLoadingPlan(true);
       setError(null);
+      setStatus("\u53D1\u9001\u524D\u6B63\u5728\u540C\u6B65 Illustrator \u4E0A\u4E0B\u6587\u2026");
       try {
+        const { selectionData, documentData, referenceData } = await syncContextForSend();
+        setStatus(toolMode === "shortcut" ? "\u6B63\u5728\u67E5\u8BE2\u5FEB\u6377\u952E\u2026" : "\u6B63\u5728\u8BF7\u6C42\u56DE\u7B54\u2026");
         const data = await requestPlan({
-          userPrompt: prompt,
-          selectionMetadata: selection,
-          documentMetadata
+          userPrompt: trimmed,
+          toolMode: toolMode === "shortcut" ? "shortcut" : null,
+          screenshots: submittedAttachments.map(
+            (attachment) => ({
+              type: "uploaded",
+              name: attachment.name,
+              mime_type: attachment.mimeType,
+              data: attachment.dataUrl
+            })
+          ),
+          selectionMetadata: selectionData,
+          documentMetadata: documentData,
+          referenceMetadata: referenceData
         });
-        setResponse(data);
+        const assistantMessage = {
+          id: createId(),
+          role: "assistant",
+          text: data.explanation_steps[0],
+          steps: data.explanation_steps,
+          route: data.route,
+          provider: data.provider,
+          action: data.proposed_action
+        };
+        setMessages((current) => [...current, assistantMessage]);
+        setStatus("\u5DF2\u8FD4\u56DE\u7ED3\u679C");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to request plan.");
+        const message = err instanceof Error ? err.message : "Failed to request plan.";
+        setError(message);
+        setMessages((current) => [
+          ...current,
+          {
+            id: createId(),
+            role: "system",
+            text: message
+          }
+        ]);
+        setStatus("\u8BF7\u6C42\u5931\u8D25");
       } finally {
         setLoadingPlan(false);
       }
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", { className: "app-shell", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "hero", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "eyebrow", children: "Illustrator Helper" }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
-          "\u5148\u8DD1\u901A\u201C\u63D0\u95EE ",
-          "->",
-          " \u8BFB\u53D6\u4E0A\u4E0B\u6587 ",
-          "->",
-          " AI \u6B65\u9AA4\u5EFA\u8BAE\u201D\u8FD9\u6761\u4E3B\u94FE\u8DEF"
+    async function handleSetReference() {
+      setSettingReference(true);
+      setError(null);
+      try {
+        const reference = await setReferenceFromSelection();
+        setReferenceMetadata(reference);
+        setStatus("\u53C2\u8003\u5BF9\u8C61\u5DF2\u8BBE\u7F6E");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to set reference.");
+        setStatus("\u8BBE\u7F6E\u53C2\u8003\u5BF9\u8C61\u5931\u8D25");
+      } finally {
+        setSettingReference(false);
+      }
+    }
+    async function handleClearReference() {
+      setSettingReference(true);
+      setError(null);
+      try {
+        const reference = await clearReference();
+        setReferenceMetadata(__spreadValues(__spreadValues({}, emptyReference2), reference));
+        setStatus("\u53C2\u8003\u5BF9\u8C61\u5DF2\u6E05\u9664");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to clear reference.");
+        setStatus("\u6E05\u9664\u53C2\u8003\u5BF9\u8C61\u5931\u8D25");
+      } finally {
+        setSettingReference(false);
+      }
+    }
+    async function handleExecuteAction(action) {
+      setExecutingAction(true);
+      setError(null);
+      setStatus("\u6B63\u5728\u6267\u884C Illustrator \u52A8\u4F5C\u2026");
+      try {
+        await executeProposedAction(action);
+        await refreshContext();
+        setMessages((current) => [
+          ...current,
+          {
+            id: createId(),
+            role: "system",
+            text: "\u5DF2\u6267\u884C\u52A8\u4F5C\uFF1A".concat(action.action_type)
+          }
+        ]);
+        setStatus("\u52A8\u4F5C\u6267\u884C\u5B8C\u6210");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to execute action.");
+        setStatus("\u52A8\u4F5C\u6267\u884C\u5931\u8D25");
+      } finally {
+        setExecutingAction(false);
+      }
+    }
+    async function handleRenderFormula() {
+      const latex = formulaInput.trim();
+      if (!latex) {
+        setError("\u8BF7\u5148\u8F93\u5165 LaTeX \u516C\u5F0F\u3002");
+        return;
+      }
+      setRenderingFormula(true);
+      setError(null);
+      setStatus("\u6B63\u5728\u6E32\u67D3\u516C\u5F0F\u2026");
+      try {
+        const result = await requestFormulaRender({
+          latex,
+          style: formulaStyle
+        });
+        setFormulaResult(result);
+        setStatus("\u516C\u5F0F\u5DF2\u6E32\u67D3");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to render formula.");
+        setStatus("\u516C\u5F0F\u6E32\u67D3\u5931\u8D25");
+      } finally {
+        setRenderingFormula(false);
+      }
+    }
+    async function handleInsertFormula() {
+      if (!formulaResult) {
+        setError("\u8BF7\u5148\u6E32\u67D3\u516C\u5F0F\u3002");
+        return;
+      }
+      setInsertingFormula(true);
+      setError(null);
+      setStatus("\u6B63\u5728\u63D2\u5165 Illustrator\u2026");
+      try {
+        await insertFormulaSvg(formulaResult.svg, formulaResult.latex);
+        setMessages((current) => [
+          ...current,
+          {
+            id: createId(),
+            role: "system",
+            text: "\u516C\u5F0F\u5DF2\u63D2\u5165 Illustrator\u3002"
+          }
+        ]);
+        setStatus("\u516C\u5F0F\u5DF2\u63D2\u5165 Illustrator");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to insert formula.");
+        setStatus("\u63D2\u5165\u516C\u5F0F\u5931\u8D25");
+      } finally {
+        setInsertingFormula(false);
+      }
+    }
+    async function handleFileChange(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) {
+        return;
+      }
+      try {
+        await loadAttachments(files);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load images.");
+      } finally {
+        event.target.value = "";
+      }
+    }
+    async function handlePaste(event) {
+      const imageItems = Array.from(event.clipboardData.items).filter((item) => item.type.startsWith("image/"));
+      if (!imageItems.length) {
+        return;
+      }
+      event.preventDefault();
+      const files = imageItems.map((item) => item.getAsFile()).filter((file) => file instanceof File);
+      if (!files.length) {
+        return;
+      }
+      try {
+        await loadAttachments(files);
+        setStatus("\u5DF2\u6DFB\u52A0\u56FE\u7247\u9644\u4EF6");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to paste image.");
+      }
+    }
+    function removePendingAttachment(id) {
+      setPendingAttachments((current) => current.filter((attachment) => attachment.id !== id));
+    }
+    const selectionCount = (_b = (_a = selection == null ? void 0 : selection.items) == null ? void 0 : _a.length) != null ? _b : (selection == null ? void 0 : selection.has_selection) ? 1 : 0;
+    const referenceLabel = referenceMetadata.is_set ? "\u53C2\u8003: ".concat(referenceMetadata.typename || "\u5BF9\u8C61") : "\u53C2\u8003\u672A\u8BBE\u7F6E";
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", { className: "app-shell", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "workspace-shell", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: "topbar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "eyebrow", children: "Illustrator Helper" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { className: "panel-title", children: "\u5BF9\u8BDD\u9762\u677F" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "hero-copy", children: "\u5F53\u524D\u9762\u677F\u5148\u805A\u7126\u6700\u5C0F\u8054\u8C03\u95ED\u73AF\uFF0C\u4E0D\u6025\u7740\u505A\u590D\u6742\u6267\u884C\u3002\u5148\u8BA9\u5B83\u80FD\u63D0\u95EE\u3001\u8BFB\u9009\u533A\u3001\u56DE\u6B65\u9AA4\uFF0C\u540E\u9762\u518D\u8865\u622A\u56FE\u4E0E\u767D\u540D\u5355\u52A8\u4F5C\u3002" })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "ghost-button", onClick: () => setIsFormulaOpen((value) => !value), children: isFormulaOpen ? "\u6536\u8D77\u516C\u5F0F" : "\u516C\u5F0F" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "ghost-button", onClick: handleNewConversation, children: "\u65B0\u5BF9\u8BDD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "ghost-button", onClick: handleSetReference, disabled: settingReference, children: "\u8BBE\u4E3A\u53C2\u8003" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "ghost-button", onClick: handleClearReference, disabled: settingReference, children: "\u6E05\u9664\u53C2\u8003" })
+        ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "card-grid", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "\u7528\u6237\u95EE\u9898" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "status-bar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mode-switcher", role: "tablist", "aria-label": "\u5DE5\u5177\u6A21\u5F0F", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "button",
+            {
+              type: "button",
+              className: toolMode === "general" ? "mode-toggle is-active" : "mode-toggle",
+              onClick: () => setToolMode("general"),
+              children: "\u666E\u901A"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "button",
+            {
+              type: "button",
+              className: toolMode === "shortcut" ? "mode-toggle is-active" : "mode-toggle",
+              onClick: () => setToolMode("shortcut"),
+              children: "\u5FEB\u6377\u952E"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "pill-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "info-pill", children: selectionCount > 0 ? "\u5DF2\u9009 ".concat(selectionCount, " \u4E2A\u5BF9\u8C61") : "\u5F53\u524D\u65E0\u9009\u533A" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: referenceMetadata.is_set ? "info-pill is-active" : "info-pill", children: referenceLabel }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "info-pill muted-pill", children: "\u53D1\u9001\u65F6\u81EA\u52A8\u540C\u6B65\u4E0A\u4E0B\u6587" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "chat-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { ref: chatStreamRef, className: "chat-stream", children: [
+          !messages.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("article", { className: "message-row is-system", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "message-bubble is-soft", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "message-meta", children: "\u7CFB\u7EDF" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "\u652F\u6301\u76F4\u63A5\u63D0\u95EE\u3001\u7C98\u8D34\u622A\u56FE\u5230\u8F93\u5165\u6846\uFF0C\u6216\u7528\u4E0A\u4F20\u6309\u94AE\u6DFB\u52A0\u56FE\u7247\u3002\u5386\u53F2\u6D88\u606F\u4F1A\u4FDD\u7559\u5728\u5F53\u524D\u4F1A\u8BDD\u4E2D\u3002" })
+          ] }) }) : null,
+          messages.map((message) => {
+            var _a2, _b2;
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "article",
+              {
+                className: message.role === "user" ? "message-row is-user" : message.role === "assistant" ? "message-row is-assistant" : "message-row is-system",
+                children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: message.role === "system" ? "message-bubble is-soft" : "message-bubble", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "message-meta", children: [
+                    message.role === "user" ? "\u4F60" : message.role === "assistant" ? "Codex" : "\u7CFB\u7EDF",
+                    message.route ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "bubble-tag", children: message.route }) : null
+                  ] }),
+                  message.text ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: message.text }) : null,
+                  ((_a2 = message.attachments) == null ? void 0 : _a2.length) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "attachment-grid", children: message.attachments.map((attachment) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("figure", { className: "attachment-card", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: attachment.dataUrl, alt: attachment.name }) }, attachment.id)) }) : null,
+                  ((_b2 = message.steps) == null ? void 0 : _b2.length) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ol", { className: "steps", children: message.steps.map((step, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: step }, "".concat(message.id, "-").concat(index))) }) : null,
+                  message.provider ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "assistant-provider", children: [
+                    "\u6765\u6E90\uFF1A",
+                    message.provider
+                  ] }) : null,
+                  message.action ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "action-card", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "action-title", children: "\u5EFA\u8BAE\u52A8\u4F5C" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "action-reason", children: message.action.reason }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", { children: JSON.stringify(message.action.params, null, 2) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                      "button",
+                      {
+                        type: "button",
+                        className: "primary-button",
+                        onClick: () => void handleExecuteAction(message.action),
+                        disabled: executingAction,
+                        children: executingAction ? "\u6267\u884C\u4E2D\u2026" : "\u786E\u8BA4\u5E76\u6267\u884C"
+                      }
+                    )
+                  ] }) : null
+                ] })
+              },
+              message.id
+            );
+          }),
+          error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("article", { className: "message-row is-system", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "message-bubble is-error", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "message-meta", children: "\u9519\u8BEF" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: error })
+          ] }) }) : null
+        ] }),
+        isFormulaOpen ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "formula-drawer", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "formula-header", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "\u516C\u5F0F\u5DE5\u5177" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "muted", children: "\u6E32\u67D3 LaTeX \u9884\u89C8\u540E\uFF0C\u53EF\u76F4\u63A5\u63D2\u5165\u5230 Illustrator \u5F53\u524D\u753B\u677F\u3002" })
+          ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "textarea",
             {
-              className: "prompt-input",
-              value: prompt,
-              onChange: (event) => setPrompt(event.target.value)
+              className: "formula-input",
+              value: formulaInput,
+              onChange: (event) => setFormulaInput(event.target.value),
+              placeholder: "\u8F93\u5165 LaTeX\uFF0C\u4F8B\u5982 \\frac{a}{b}"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "actions", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: handleInspectSelection, disabled: loadingSelection, children: loadingSelection ? "\u8BFB\u53D6\u4E2D..." : "\u8BFB\u53D6\u5F53\u524D\u9009\u533A" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: handlePlan, disabled: loadingPlan, children: loadingPlan ? "\u89C4\u5212\u4E2D..." : "\u8BF7\u6C42 AI \u89C4\u5212" })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "formula-style-row", children: formulaStyleOptions.map((option) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "button",
+            {
+              type: "button",
+              className: formulaStyle === option.value ? "formula-style-chip is-active" : "formula-style-chip",
+              onClick: () => setFormulaStyle(option.value),
+              children: option.label
+            },
+            option.value
+          )) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "formula-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "ghost-button", onClick: handleRenderFormula, disabled: renderingFormula, children: renderingFormula ? "\u6E32\u67D3\u4E2D\u2026" : "\u6E32\u67D3\u9884\u89C8" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "primary-button",
+                onClick: handleInsertFormula,
+                disabled: !formulaResult || insertingFormula,
+                children: insertingFormula ? "\u63D2\u5165\u4E2D\u2026" : "\u63D2\u5165 Illustrator"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "formula-preview-box", children: formulaResult ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { className: "formula-preview-image", src: formulaResult.preview_data_url, alt: "\u516C\u5F0F\u9884\u89C8" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "muted", children: "\u6E32\u67D3\u540E\u8FD9\u91CC\u4F1A\u663E\u793A\u516C\u5F0F\u9884\u89C8\u3002" }) })
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "composer", children: [
+          pendingAttachments.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pending-attachments", children: pendingAttachments.map((attachment) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "pending-attachment", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: attachment.dataUrl, alt: attachment.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "attachment-remove", onClick: () => removePendingAttachment(attachment.id), children: "\xD7" })
+          ] }, attachment.id)) }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "textarea",
+            {
+              className: "composer-input",
+              value: prompt,
+              onChange: (event) => setPrompt(event.target.value),
+              onPaste: (event) => void handlePaste(event),
+              placeholder: toolMode === "shortcut" ? "\u4F8B\u5982\uFF1A\u77E9\u5F62\u5DE5\u5177\u7684\u5FEB\u6377\u952E\u662F\u4EC0\u4E48\uFF1F" : "\u8F93\u5165\u4F60\u7684 Illustrator \u95EE\u9898\uFF0C\u6216\u76F4\u63A5 Ctrl+V \u7C98\u8D34\u622A\u56FE"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "composer-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "composer-side-actions", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                "input",
+                {
+                  ref: fileInputRef,
+                  type: "file",
+                  accept: "image/*",
+                  multiple: true,
+                  hidden: true,
+                  onChange: (event) => void handleFileChange(event)
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "ghost-button", onClick: () => {
+                var _a2;
+                return (_a2 = fileInputRef.current) == null ? void 0 : _a2.click();
+              }, children: "\u6DFB\u52A0\u56FE\u7247" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "composer-hint", children: status })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "primary-button", onClick: () => void handlePlan(), disabled: loadingPlan, children: loadingPlan ? "\u53D1\u9001\u4E2D\u2026" : "\u53D1\u9001" })
           ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "\u5F53\u524D\u4E0A\u4E0B\u6587" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "muted", children: "\u6CA1\u6709 CEP \u5BBF\u4E3B\u73AF\u5883\u65F6\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u56DE\u9000\u5230 mock \u6570\u636E\uFF0C\u65B9\u4FBF\u5148\u8C03 UI \u548C\u540E\u7AEF\u3002" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", { children: JSON.stringify({ selection, documentMetadata }, null, 2) })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "card result-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "AI \u8FD4\u56DE\u7ED3\u679C" }),
-        error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "error", children: error }) : null,
-        !response ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "muted", children: "\u8FD8\u6CA1\u6709\u8FD4\u56DE\u7ED3\u679C\uFF0C\u5148\u8BFB\u53D6\u9009\u533A\u6216\u76F4\u63A5\u8BF7\u6C42\u89C4\u5212\u3002" }) : null,
-        response ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "provider-tag", children: [
-            "Provider: ",
-            response.provider
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { className: "context-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("summary", { children: "\u4E0A\u4E0B\u6587\u8BE6\u60C5" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "context-grid", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "context-block", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Selection" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", { children: JSON.stringify(selection, null, 2) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ol", { className: "steps", children: response.explanation_steps.map((step) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: step }, step)) }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "\u5EFA\u8BAE\u52A8\u4F5C" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", { children: JSON.stringify(response.proposed_action, null, 2) })
-        ] }) : null
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "context-block", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Document" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", { children: JSON.stringify(documentMetadata, null, 2) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "context-block", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Reference" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", { children: JSON.stringify(referenceMetadata, null, 2) })
+          ] })
+        ] })
       ] })
-    ] });
+    ] }) });
   }
 
   // src/main.tsx

@@ -66,7 +66,7 @@ class CodexPlannerProvider(AiPlannerProvider):
             "task": "Plan Adobe Illustrator help responses for a chat-first plugin.",
             "product_context": {
                 "surface_model": "single chat entry with internal router",
-                "primary_tools": ["shortcut", "inspect", "edit", "diagram"],
+                "primary_tools": ["general", "shortcut", "inspect", "edit", "diagram"],
                 "output_priority": "short, direct, executable",
             },
             "router_decision": {
@@ -79,7 +79,9 @@ class CodexPlannerProvider(AiPlannerProvider):
                 "Return JSON only.",
                 "Write all user-facing text in Simplified Chinese.",
                 "Keep answers concise and tool-like.",
+                "For general how-to questions, answer the Illustrator task directly with concise steps.",
                 "For shortcut questions, prefer direct shortcut output or shortcut-first steps.",
+                "When request.tool_mode is shortcut, only answer with shortcut information or clearly say no exact shortcut was found.",
                 "Do not invent unavailable shortcuts.",
                 "Only propose safe whitelist actions.",
                 "If the question is not a shortcut question, say so clearly instead of forcing a shortcut answer.",
@@ -103,8 +105,8 @@ class CodexPlannerProvider(AiPlannerProvider):
             ],
             "request": request_payload,
             "response_schema": {
-                "route": "shortcut|inspect|edit|diagram",
-                "answer_style": "direct_shortcut|shortcut_steps|diagnosis|action_confirmation|diagram_preview",
+                "route": "general|shortcut|inspect|edit|diagram",
+                "answer_style": "general_help|direct_shortcut|shortcut_steps|diagnosis|action_confirmation|diagram_preview",
                 "needs_vision": False,
                 "can_use_local_knowledge": False,
                 "shortcut_result": {

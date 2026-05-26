@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $panelDir = Split-Path -Parent $PSScriptRoot
-$sourceDir = Join-Path $panelDir "dist"
+$sourceDir = Join-Path $panelDir "dist-cep"
 $cepClientDir = Join-Path (Split-Path -Parent $panelDir) "cep\ui"
 
 if (-not (Test-Path -LiteralPath $sourceDir)) {

@@ -3,153 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Illustrator Helper</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <title>Illustrator Helper Panel</title>
+    <link rel="stylesheet" href="./assets/app.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">Illustrator Helper</p>
-          <h1 class="app-title">Ask with text + image</h1>
-        </div>
-        <div class="topbar-actions">
-          <div id="reference-pill" class="reference-pill reference-pill-empty">Reference: not set</div>
-          <button id="new-chat-btn" class="ghost-button" type="button">New chat</button>
-        </div>
-      </header>
+    <div id="root"></div>
+    <script>
+      (function () {
+        if (typeof window === "undefined" || window.CSInterface) {
+          return;
+        }
 
-      <main class="chat-shell">
-        <section id="chat-feed" class="chat-feed" aria-live="polite"></section>
+        function CSInterface() {}
 
-        <section class="composer-card">
-          <div id="attachment-strip" class="attachment-strip"></div>
+        CSInterface.prototype.evalScript = function (script, callback) {
+          if (window.__adobe_cep__ && typeof window.__adobe_cep__.evalScript === "function") {
+            window.__adobe_cep__.evalScript(script, callback || function () {});
+            return;
+          }
 
-          <section id="formula-panel" class="tool-panel tool-panel-hidden" aria-live="polite">
-            <div class="tool-panel-header">
-              <div>
-                <p class="tool-eyebrow">Formula Tool</p>
-                <h2 class="tool-title">LaTeX -> SVG -> Illustrator</h2>
-              </div>
-              <button id="formula-close-btn" class="ghost-button" type="button">Close</button>
-            </div>
-            <textarea
-              id="formula-editor"
-              class="formula-editor"
-              spellcheck="false"
-              placeholder="\hat{a}_{t:t+H-1}"
-            ></textarea>
-            <div class="formula-style-row">
-              <span class="formula-style-label">Style</span>
-              <div id="formula-style-toggle" class="formula-style-toggle">
-                <button id="formula-style-paper" class="formula-style-chip formula-style-chip-active" type="button">Paper serif</button>
-                <button id="formula-style-sans" class="formula-style-chip" type="button">Sans</button>
-                <button id="formula-style-compact" class="formula-style-chip" type="button">Compact</button>
-              </div>
-            </div>
-            <div class="tool-panel-actions">
-              <div class="tool-panel-hint">Phase 1 renders formulas as SVG for reliable visual output in Illustrator.</div>
-              <button id="formula-render-btn" class="ghost-button" type="button">Render formula</button>
-              <button id="formula-insert-btn" class="primary-button" type="button" disabled>Insert into Illustrator</button>
-            </div>
-            <div id="formula-preview-box" class="formula-preview-box">
-              <div id="formula-preview-empty" class="formula-preview-empty">Preview will appear here after rendering.</div>
-              <img id="formula-preview-image" class="formula-preview-image" alt="Formula preview" />
-            </div>
-          </section>
+          if (typeof callback === "function") {
+            callback('{"ok":false,"data":null,"error":"CEP runtime not available."}');
+          }
+        };
 
-          <section id="shortcut-panel" class="tool-panel tool-panel-hidden" aria-live="polite">
-            <div class="tool-panel-header">
-              <div>
-                <p class="tool-eyebrow">Shortcut Tool</p>
-                <h2 class="tool-title">Instant shortcut lookup</h2>
-              </div>
-              <button id="shortcut-close-btn" class="ghost-button" type="button">Close</button>
-            </div>
-            <div class="tool-panel-grid">
-              <div class="tool-column">
-                <textarea
-                  id="shortcut-editor"
-                  class="formula-editor"
-                  spellcheck="false"
-                  placeholder="直线 / 移动画板 / 视角放大 / 取消编组"
-                ></textarea>
-                <div class="tool-panel-actions">
-                  <div class="tool-panel-hint">Local shortcut library answers first. Codex only handles the misses.</div>
-                  <button id="shortcut-query-btn" class="primary-button" type="button">Lookup shortcut</button>
-                </div>
-              </div>
-              <div class="tool-column">
-                <div id="shortcut-result-card" class="shortcut-result-card">
-                  <div id="shortcut-result-empty" class="formula-preview-empty">Shortcut results will appear here.</div>
-                  <div id="shortcut-result-body" class="shortcut-result-body"></div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <div class="composer-surface">
-            <textarea
-              id="prompt-editor"
-              class="prompt-editor"
-              spellcheck="false"
-              placeholder="Type your question here. You can also paste an image with Ctrl+V."
-            ></textarea>
-
-            <div class="composer-actions">
-              <div class="composer-left-actions">
-                <div class="tool-menu-wrap">
-                  <button id="tool-menu-btn" class="plus-button" type="button" aria-expanded="false">+</button>
-                  <div id="tool-menu" class="tool-menu tool-menu-hidden">
-                    <button id="tool-upload-btn" class="tool-menu-item" type="button">Upload image</button>
-                    <button id="tool-formula-btn" class="tool-menu-item" type="button">Formula Tool</button>
-                    <button id="tool-shortcut-btn" class="tool-menu-item" type="button">Shortcut Tool</button>
-                    <button id="tool-set-reference-btn" class="tool-menu-item" type="button">Set reference</button>
-                    <button id="tool-clear-reference-btn" class="tool-menu-item" type="button">Clear reference</button>
-                    <button id="tool-diagram-btn" class="tool-menu-item" type="button">Diagram SVG (Soon)</button>
-                  </div>
-                </div>
-                <button id="input-reset-btn" class="ghost-button input-reset-button" type="button">Reset input</button>
-                <div class="composer-hint">Ctrl+V to paste image. Context refreshes when you send.</div>
-              </div>
-              <input id="screenshot-input" class="upload-input" type="file" accept="image/*" />
-              <button id="send-btn" class="primary-button" type="button">Send</button>
-            </div>
-          </div>
-        </section>
-
-        <details class="debug-panel">
-          <summary>Debug</summary>
-          <div class="debug-grid">
-            <section class="debug-card">
-              <h2>Runtime status</h2>
-              <div id="status-box" class="status-box">Waiting for initialization...</div>
-            </section>
-
-            <section class="debug-card">
-              <h2>Current context</h2>
-              <pre id="context-output"></pre>
-            </section>
-
-            <section class="debug-card">
-              <h2>Last action</h2>
-              <pre id="action-output">null</pre>
-            </section>
-
-            <section class="debug-card">
-              <h2>Provider</h2>
-              <pre id="provider-output">unknown</pre>
-            </section>
-
-            <section class="debug-card debug-card-wide">
-              <h2>Error log</h2>
-              <pre id="error-output">No errors yet.</pre>
-            </section>
-          </div>
-        </details>
-      </main>
-    </div>
-
-    <script src="./app.js"></script>
+        window.CSInterface = CSInterface;
+      }());
+    </script>
+    <script src="./assets/app.js"></script>
   </body>
 </html>
