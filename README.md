@@ -1,6 +1,8 @@
 # Illustrator Helper
 
-Illustrator Helper 是一个面向 Adobe Illustrator 的 CEP 插件原型，包含 3 层：
+Illustrator Helper 是一个运行在 Adobe Illustrator 内部的 AI 可视化操作助手：用户通过自然语言、截图和当前文档上下文提问，系统自动判断问题类型，优先给出简洁、可执行、可学习的操作答案，并在安全场景下提供可确认的自动化编辑动作。
+
+它是一个面向 Adobe Illustrator 的 CEP 插件原型，包含 3 层：
 
 - `panel/`: React 面板前端
 - `host/`: Illustrator JSX 宿主脚本
